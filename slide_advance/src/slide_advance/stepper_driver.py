@@ -1,10 +1,13 @@
 # the file 'currentpos.txt' should be in the working directory and will be accessed
 # every time the system starts. This way the printer can keep a record of it's current position.
 import enum
+import logging
 import time
 
 from gpiozero import OutputDevice
 
+
+LOGGER = logging.getLogger(__name__)
 
 class Direction(enum.IntEnum):
     CW = 1
@@ -20,7 +23,7 @@ class StepperMotor:
         self.pindict = pindict
         self.sleep = True
         self.pins = {}
-        print("configuring GPIO")
+        LOGGER.info("configuring GPIO")
         self.pin_init()
 
     # user to implement
@@ -72,7 +75,7 @@ class StepperMotorA4988(StepperMotor):
 
         # set all pins as outputs
         for pinname in self.reqpins:
-            print(self.pindict[pinname])
+            LOGGER.info(self.pindict[pinname])
             self.pins[pinname] = OutputDevice(
                 self.pindict[pinname], active_high=True, initial_value=False
             )
@@ -122,7 +125,7 @@ class StepperMotorTB6560(StepperMotor):
                         'sleeppin']  # takes driver out of sleep
         # set all pins as outputs
         for pinname in self.reqpins:
-            print(self.pindict[pinname])
+            LOGGER.info(self.pindict[pinname])
             pinnumber = self.pindict[pinname]
             if pinnumber is None:
                 self.pins[pinname] = None
@@ -139,6 +142,7 @@ class StepperMotorTB6560(StepperMotor):
             time.sleep(0.002)  # 2ms delay
 
     def step(self, direction: Direction):
+        LOGGER.debug("StepperMotorTB6560.step() called with direction %s", direction)
         self.sleepmode(False)
         if direction == Direction.CW:
             self.pins['dirpin'].on()
