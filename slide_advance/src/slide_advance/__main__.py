@@ -1,4 +1,15 @@
-if __name__ == "__main__":
-    from slide_advance.__main__ import main
+import time
 
-    main()
+from .stepper_driver import StepperMotorTB6560, Direction
+
+if __name__ == "__main__":
+    pindict = {
+        "dirpin": 20,
+        "steppin": 21,
+        "sleeppin": 20
+    }
+    motor = StepperMotorTB6560(pindict, "")
+    motor.step(Direction.CW)
+    motor.multistep(100)
+    time.sleep(1)
+    motor.multistep(-100)
