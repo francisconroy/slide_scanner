@@ -1,10 +1,11 @@
 import logging
-import time
 
 from .microswitch import Microswitch
 from .stepper_driver import StepperMotorTB6560, Direction
+from .webserver import run_webserver
 
-if __name__ == "__main__":
+
+def main() -> None:
     logging.basicConfig(level=logging.DEBUG)
     print("Slide Advance")
     pindict = {
@@ -17,5 +18,13 @@ if __name__ == "__main__":
     motor = StepperMotorTB6560(pindict, "")
     switch = Microswitch(pindict, "")
 
-    while not switch.is_pressed():
-        motor.step(Direction.CW)
+    def on_advance() -> None:
+        while not switch.is_pressed():
+            motor.step(Direction.CW)
+
+    run_webserver(on_advance=on_advance, port=8080)
+
+
+if __name__ == "__main__":
+    main()
+

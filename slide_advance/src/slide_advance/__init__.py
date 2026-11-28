@@ -1,2 +1,4 @@
 def main() -> None:
-    print("Hello from slide-advance!")
+	from .__main__ import main as runtime_main
+
+	runtime_main()
