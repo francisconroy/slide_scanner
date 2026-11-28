@@ -127,12 +127,9 @@ class StepperMotorTB6560(StepperMotor):
         for pinname in self.reqpins:
             LOGGER.info(self.pindict[pinname])
             pinnumber = self.pindict[pinname]
-            if pinnumber is None:
-                self.pins[pinname] = None
-            else:
-                self.pins[pinname] = OutputDevice(
-                    pinnumber, active_high=True, initial_value=False
-                )
+            self.pins[pinname] = OutputDevice(
+                pinnumber, active_high=True, initial_value=False
+            )
         time.sleep(0.001)  # 1ms delay
 
         # take driver out of sleep
