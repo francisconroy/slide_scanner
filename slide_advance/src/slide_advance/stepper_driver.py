@@ -9,27 +9,13 @@ from gpiozero import OutputDevice
 ## Generic stepper motor driver class
 # @ brief Generic class for each driver type
 class StepperMotor:
-    persistentfile_template = "currentpos_{}.txt"
     delay = 0.001
     # init is generic
-    def __init__(self, pindict, name, minposition, maxposition, override=False):
+    def __init__(self, pindict, name):
         self.name = name
-        self.maxposition = maxposition
-        self.minposition = minposition
         self.pindict = pindict
-        self.persistentfile = StepperMotor.persistentfile_template.format(name)
-
-        self._override = override
         self.sleep = True
         self.pins = {}
-
-        ## Init position
-        if os.path.exists(self.persistentfile):
-            with open(self.persistentfile) as openfile:
-                self.current_position = int(openfile.read())
-                print("current position is:{}".format(self.current_position))
-        else:
-            self.current_position = 0
         print("configuring GPIO")
         self.pin_init()
 
@@ -48,12 +34,6 @@ class StepperMotor:
     def sleepmode(self, state):
         pass
 
-    # class generic
-    def savepositiontofile(self):
-        print(self.current_position)
-        with open(self.persistentfile, mode='w') as of:
-            of.write(str(self.current_position))
-
     def gotoposition(self, desired_position):
         # calculate offset
         movement = desired_position - self.current_position
@@ -71,13 +51,6 @@ class StepperMotor:
             for single_step in range(steps):
                 self.step(direction)
             self.sleepmode(True) # put the driver back to sleep
-            self.savepositiontofile()
-
-    def calibrate(self):
-        self.current_position = 0
-
-    def override(self, newstate):
-        self._override = newstate
 
 class StepperMotorA4988(StepperMotor):
     delay = 0.001
@@ -117,18 +90,10 @@ class StepperMotorA4988(StepperMotor):
         self.sleepmode(False)
         if direction == 'CW':
             self.pins['dirpin'].on()
-            if self.current_position < self.maxposition or self._override:
-                self.current_position += 1
-            else:
-                return
         elif direction == 'CCW':
             self.pins['dirpin'].off()
-            if self.current_position > self.minposition or self._override:
-                self.current_position -= 1
-            else:
-                return
         else:
-            return
+            raise ValueError("Direction is not valid %s", direction)
         time.sleep(StepperMotorA4988.delay)  # sleep 5us
         self.pins['steppin'].on()
         time.sleep(StepperMotorA4988.delay)  # sleep 5us
@@ -173,18 +138,10 @@ class StepperMotorTB6560(StepperMotor):
         self.sleepmode(False)
         if direction == 'CW':
             self.pins['dirpin'].on()
-            if self.current_position < self.maxposition or self._override:
-                self.current_position += 1
-            else:
-                return
         elif direction == 'CCW':
             self.pins['dirpin'].off()
-            if self.current_position > self.minposition or self._override:
-                self.current_position -= 1
-            else:
-                return
         else:
-            return
+            raise ValueError("Direction is not valid %s", direction)
         time.sleep(StepperMotorTB6560.delay)  # sleep 5us
         self.pins['steppin'].on()
         time.sleep(StepperMotorTB6560.delay)  # sleep 5us
