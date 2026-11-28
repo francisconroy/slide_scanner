@@ -14,6 +14,12 @@ def run_webserver(on_advance: Callable[[], None], host: str = "0.0.0.0", port: i
 
     class AdvanceHandler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802 - required by BaseHTTPRequestHandler API
+            if self.path == "/health":
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"OK")
+                return
+
             if self.path != "/advance":
                 self.send_response(404)
                 self.end_headers()
