@@ -13,6 +13,6 @@ if __name__ == "__main__":
     }
     motor = StepperMotorTB6560(pindict, "")
     motor.step(Direction.CW)
-    motor.multistep(100)
+    motor.multistep(200)
     time.sleep(1)
-    motor.multistep(-100)
+    motor.multistep(-200)
