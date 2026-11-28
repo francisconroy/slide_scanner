@@ -3,6 +3,7 @@ import time
 from .stepper_driver import StepperMotorTB6560, Direction
 
 if __name__ == "__main__":
+    print("Slide Advance")
     pindict = {
         "dirpin": 16,
         "steppin": 21,
