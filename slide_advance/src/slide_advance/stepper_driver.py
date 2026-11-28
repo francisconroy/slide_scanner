@@ -1,8 +1,9 @@
 # the file 'currentpos.txt' should be in the working directory and will be accessed
 # every time the system starts. This way the printer can keep a record of it's current position.
-import RPi.GPIO as GPIO
-import time
 import os
+import time
+
+from gpiozero import OutputDevice
 
 
 ## Generic stepper motor driver class
@@ -18,8 +19,9 @@ class StepperMotor:
         self.pindict = pindict
         self.persistentfile = StepperMotor.persistentfile_template.format(name)
 
-        self.override = override
+        self._override = override
         self.sleep = True
+        self.pins = {}
 
         ## Init position
         if os.path.exists(self.persistentfile):
@@ -75,7 +77,7 @@ class StepperMotor:
         self.current_position = 0
 
     def override(self, newstate):
-        self.override = newstate
+        self._override = newstate
 
 class StepperMotorA4988(StepperMotor):
     delay = 0.001
@@ -94,17 +96,19 @@ class StepperMotorA4988(StepperMotor):
         # set all pins as outputs
         for pinname in self.reqpins:
             print(self.pindict[pinname])
-            GPIO.setup(self.pindict[pinname], GPIO.OUT, initial=GPIO.LOW)
+            self.pins[pinname] = OutputDevice(
+                self.pindict[pinname], active_high=True, initial_value=False
+            )
 
         # configure multistepping
         mspinnames = ['ms3pin', 'ms2pin', 'ms1pin']
         for pinname in mspinnames:
-            GPIO.output(self.pindict[pinname], GPIO.LOW)
+            self.pins[pinname].off()
 
         time.sleep(0.001)  # 1ms delay
         #take driver out of sleep
-        GPIO.output(self.pindict['sleeppin'], GPIO.HIGH)
-        GPIO.output(self.pindict['resetpin'], GPIO.HIGH)
+        self.pins['sleeppin'].on()
+        self.pins['resetpin'].on()
 
 
         self.sleepmode(False)
@@ -112,30 +116,30 @@ class StepperMotorA4988(StepperMotor):
     def step(self, direction):
         self.sleepmode(False)
         if direction == 'CW':
-            GPIO.output(self.pindict['dirpin'], GPIO.HIGH)
-            if self.current_position < self.maxposition or self.override:
+            self.pins['dirpin'].on()
+            if self.current_position < self.maxposition or self._override:
                 self.current_position += 1
             else:
                 return
         elif direction == 'CCW':
-            GPIO.output(self.pindict['dirpin'], GPIO.LOW)
-            if self.current_position > self.minposition or self.override:
+            self.pins['dirpin'].off()
+            if self.current_position > self.minposition or self._override:
                 self.current_position -= 1
             else:
                 return
         else:
             return
         time.sleep(StepperMotorA4988.delay)  # sleep 5us
-        GPIO.output(self.pindict['steppin'], GPIO.HIGH)
+        self.pins['steppin'].on()
         time.sleep(StepperMotorA4988.delay)  # sleep 5us
-        GPIO.output(self.pindict['steppin'], GPIO.LOW)
+        self.pins['steppin'].off()
 
     def sleepmode(self, state):
         if state:
-            GPIO.output(self.pindict['sleeppin'], GPIO.LOW)
+            self.pins['sleeppin'].off()
             time.sleep(0.002)  # 2ms delay
         else:
-            GPIO.output(self.pindict['sleeppin'], GPIO.HIGH)
+            self.pins['sleeppin'].on()
             time.sleep(0.002)  # 2ms delay
 
 
@@ -144,39 +148,54 @@ class StepperMotorTB6560(StepperMotor):
     type = "TB6560"
 
     def pin_init(self):
-        pass
         self.reqpins = ['steppin',  # does one step on the driver when you enable it
                         'dirpin',  # change direction of stepping (CW or CCW)
                         'sleeppin']  # takes driver out of sleep
         # set all pins as outputs
         for pinname in self.reqpins:
             print(self.pindict[pinname])
-            GPIO.setup(self.pindict[pinname], GPIO.OUT, initial=GPIO.LOW)
+            pinnumber = self.pindict[pinname]
+            if pinnumber is None:
+                self.pins[pinname] = None
+            else:
+                self.pins[pinname] = OutputDevice(
+                    pinnumber, active_high=True, initial_value=False
+                )
         time.sleep(0.001)  # 1ms delay
 
         # take driver out of sleep
         if self.pindict['sleeppin'] is not None:
-            GPIO.output(self.pindict['sleeppin'], GPIO.LOW)
-            GPIO.output(self.pindict['steppin'], GPIO.HIGH)
+            self.pins['sleeppin'].off()
+            self.pins['steppin'].on()
             time.sleep(0.002)  # 2ms delay
 
     def step(self, direction):
         self.sleepmode(False)
         if direction == 'CW':
-            GPIO.output(self.pindict['dirpin'], GPIO.HIGH)
-            if self.current_position < self.maxposition or self.override:
+            self.pins['dirpin'].on()
+            if self.current_position < self.maxposition or self._override:
                 self.current_position += 1
             else:
                 return
         elif direction == 'CCW':
-            GPIO.output(self.pindict['dirpin'], GPIO.LOW)
-            if self.current_position > self.minposition or self.override:
+            self.pins['dirpin'].off()
+            if self.current_position > self.minposition or self._override:
                 self.current_position -= 1
             else:
                 return
         else:
             return
-        time.sleep(StepperMotor.delay)  # sleep 5us
-        GPIO.output(self.pindict['steppin'], GPIO.HIGH)
-        time.sleep(StepperMotor.delay)  # sleep 5us
-        GPIO.output(self.pindict['steppin'], GPIO.LOW)
+        time.sleep(StepperMotorTB6560.delay)  # sleep 5us
+        self.pins['steppin'].on()
+        time.sleep(StepperMotorTB6560.delay)  # sleep 5us
+        self.pins['steppin'].off()
+
+    def sleepmode(self, state):
+        sleeppin = self.pins.get('sleeppin')
+        if sleeppin is None:
+            return
+        if state:
+            sleeppin.off()
+        else:
+            sleeppin.on()
+        time.sleep(0.002)  # 2ms delay
