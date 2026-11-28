@@ -13,8 +13,8 @@ class Microswitch:
         self.switch_power = OutputDevice(self.pindict["switch_power"])
         self.switch_power.on()
 
-    def get_state(self):
-        return self.switch_state.value
+    def get_state(self) -> bool:
+        return self.switch_state.is_active
 
 
 
@@ -26,6 +26,10 @@ if __name__ == '__main__':
         "switch_power": 1
     }
     switch = Microswitch(pindict, "")
+    prev_state = switch.get_state()
     while True:
-        print("Switch state: ", switch.get_state())
-        time.sleep(1)
+        next_state = switch.get_state()
+        if next_state != prev_state:
+            prev_state = next_state
+            print("Switch state: ", switch.get_state())
+        time.sleep(0.001)
