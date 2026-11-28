@@ -7,9 +7,9 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.DEBUG)
     print("Slide Advance")
     pindict = {
-        "dirpin": 16,
+        "dirpin": 20,
         "steppin": 21,
-        "sleeppin": 20
+        "sleeppin": 16
     }
     motor = StepperMotorTB6560(pindict, "")
     motor.step(Direction.CW)
