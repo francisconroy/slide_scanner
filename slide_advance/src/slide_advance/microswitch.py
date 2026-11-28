@@ -13,8 +13,8 @@ class Microswitch:
         self.switch_power = OutputDevice(self.pindict["switch_power"])
         self.switch_power.on()
 
-    def get_state(self) -> bool:
-        return self.switch_state.is_active
+    def is_pressed(self) -> bool:
+        return not self.switch_state.is_active
 
 
 

@@ -17,5 +17,5 @@ if __name__ == "__main__":
     motor = StepperMotorTB6560(pindict, "")
     switch = Microswitch(pindict, "")
 
-    while switch.get_state() == False:
+    while not switch.is_pressed():
         motor.step(Direction.CW)
