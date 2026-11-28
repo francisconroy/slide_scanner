@@ -11,6 +11,7 @@ class Microswitch:
         self.pindict = pindict
         self.switch_state = Button(self.pindict["switch_state"], pull_up=True)
         self.switch_power = OutputDevice(self.pindict["switch_power"])
+        self.switch_power.on()
 
     def get_state(self):
         return self.switch_state.value
