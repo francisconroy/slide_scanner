@@ -4,7 +4,7 @@ from .stepper_driver import StepperMotorTB6560, Direction
 
 if __name__ == "__main__":
     pindict = {
-        "dirpin": 20,
+        "dirpin": 16,
         "steppin": 21,
         "sleeppin": 20
     }
