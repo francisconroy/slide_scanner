@@ -14,7 +14,7 @@ class Microswitch:
         self.switch_power.on()
 
     def is_pressed(self) -> bool:
-        return not self.switch_state.is_active
+        return self.switch_state.is_active
 
 
 
