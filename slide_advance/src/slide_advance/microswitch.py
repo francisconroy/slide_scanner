@@ -9,7 +9,7 @@ class Microswitch:
     def __init__(self, pindict, name):
         self.name = name
         self.pindict = pindict
-        self.switch_state = InputDevice(self.pindict["switch_state"], pull_up=True)
+        self.switch_state = InputDevice(self.pindict["switch_state"], pull_up=False)
         self.switch_power = OutputDevice(self.pindict["switch_power"])
 
     def get_state(self):
