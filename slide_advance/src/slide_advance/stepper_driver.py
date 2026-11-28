@@ -1,10 +1,14 @@
 # the file 'currentpos.txt' should be in the working directory and will be accessed
 # every time the system starts. This way the printer can keep a record of it's current position.
-import os
+import enum
 import time
 
 from gpiozero import OutputDevice
 
+
+class Direction(enum.IntEnum):
+    CW = 1
+    CCW = 2
 
 ## Generic stepper motor driver class
 # @ brief Generic class for each driver type
@@ -27,7 +31,7 @@ class StepperMotor:
     # @brief Function which allows the driver to make a single step in the given direction
     # @param direction direction as a string either 'CW' or 'CCW'
     # In general this function must be implemented for each motor driver instance
-    def step(self, direction):
+    def step(self, direction: Direction):
         pass
 
     # user to implement
@@ -41,9 +45,9 @@ class StepperMotor:
 
     def multistep(self, steps_to_do):
         if steps_to_do < 0:
-            direction = 'CCW'
+            direction = Direction.CCW
         else:
-            direction = 'CW'
+            direction = Direction.CW
         steps = abs(steps_to_do)
 
         if steps != 0:
@@ -88,9 +92,9 @@ class StepperMotorA4988(StepperMotor):
 
     def step(self, direction):
         self.sleepmode(False)
-        if direction == 'CW':
+        if direction == Direction.CW:
             self.pins['dirpin'].on()
-        elif direction == 'CCW':
+        elif direction == Direction.CCW:
             self.pins['dirpin'].off()
         else:
             raise ValueError("Direction is not valid %s", direction)
@@ -134,11 +138,11 @@ class StepperMotorTB6560(StepperMotor):
             self.pins['steppin'].on()
             time.sleep(0.002)  # 2ms delay
 
-    def step(self, direction):
+    def step(self, direction: Direction):
         self.sleepmode(False)
-        if direction == 'CW':
+        if direction == Direction.CW:
             self.pins['dirpin'].on()
-        elif direction == 'CCW':
+        elif direction == Direction.CCW:
             self.pins['dirpin'].off()
         else:
             raise ValueError("Direction is not valid %s", direction)
