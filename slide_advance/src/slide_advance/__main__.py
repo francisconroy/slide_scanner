@@ -1,6 +1,7 @@
 import logging
 import time
 
+from .microswitch import Microswitch
 from .stepper_driver import StepperMotorTB6560, Direction
 
 if __name__ == "__main__":
@@ -9,10 +10,12 @@ if __name__ == "__main__":
     pindict = {
         "dirpin": 20,
         "steppin": 21,
-        "sleeppin": 16
+        "sleeppin": 16,
+        "switch_state": 12,
+        "switch_power": 1
     }
     motor = StepperMotorTB6560(pindict, "")
-    motor.step(Direction.CW)
-    motor.multistep(200)
-    time.sleep(1)
-    motor.multistep(-200)
+    switch = Microswitch(pindict, "")
+
+    while not switch.is_pressed():
+        motor.step(Direction.CW)
