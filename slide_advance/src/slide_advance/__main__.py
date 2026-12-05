@@ -20,7 +20,7 @@ def main() -> None:
 
     def on_advance() -> None:
         while not switch.is_pressed():
-            motor.step(Direction.CW)
+            motor.step(Direction.CCW)
 
     run_webserver(on_advance=on_advance, port=8080)
 
