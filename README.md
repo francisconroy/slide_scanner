@@ -11,7 +11,7 @@ uv run main.py
 
 The script saves color PNGs in a new `scans/run-*/` directory on each run. After
 saving each slide, it sends one GET request to
-`http://slidescanner.lan:8080/advance`, then waits one second before capturing
+`http://slidescanner.lan:8080/advance`, then waits five seconds before capturing
 again. If the new frame matches the **previously saved slide**, the run stops
 without saving a duplicate or advancing again. If an
 advance fails, the script stops without retrying: check the slide position before
