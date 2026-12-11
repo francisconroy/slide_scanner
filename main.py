@@ -14,6 +14,8 @@ from urllib.parse import urlsplit
 from imageio_ffmpeg import get_ffmpeg_exe
 from PIL import Image, ImageChops, ImageStat
 
+from notifications import load_notification_topic, notify
+
 
 DEFAULT_DEVICE = Path("/dev/v4l/by-id/usb-Winmax_Corp._USB_Microscope-video-index0")
 DEFAULT_ADVANCE_URL = "http://slidescanner.lan:8080/advance"
@@ -157,12 +159,22 @@ def main() -> int:
         help="seconds to wait after advancing before capturing (default: %(default)s)",
     )
     parser.add_argument("--capture-only", type=Path, metavar="PNG", help="save one frame without advancing")
+    parser.add_argument("--notifications", action="store_true", help="send ntfy.sh notifications when the run finishes or fails")
     args = parser.parse_args()
 
     if not 0 <= args.duplicate_threshold <= 255:
         parser.error("--duplicate-threshold must be between 0 and 255")
     if not math.isfinite(args.settle_seconds) or args.settle_seconds < 0:
         parser.error("--settle-seconds must be a finite, nonnegative number")
+
+    topic = None
+    if args.notifications:
+        try:
+            topic = load_notification_topic()
+        except (OSError, ValueError) as exc:
+            print(f"Could not set up ntfy notifications: {exc}", file=sys.stderr)
+            return 1
+        print(f"Subscribe to https://ntfy.sh/{topic}", flush=True)
 
     try:
         if args.capture_only is not None:
@@ -182,7 +194,11 @@ def main() -> int:
         return 130
     except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
         print(f"Scan stopped: {exc}", file=sys.stderr)
+        if topic is not None:
+            notify(topic, "Slide scanner stopped with an error. Check the scanner console.")
         return 1
+    if topic is not None:
+        notify(topic, "Slide scanner finished successfully.")
     return 0
 
 

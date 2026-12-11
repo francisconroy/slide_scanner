@@ -224,3 +224,6 @@ __marimo__/
 
 # Captured slides
 /scans/
+
+# Local notification topic
+ntfy-topic

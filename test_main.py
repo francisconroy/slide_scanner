@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from contextlib import chdir
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO
 from pathlib import Path
@@ -9,7 +10,58 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from main import advance_slide, capture_image, scan_slides
+from main import advance_slide, capture_image, main, scan_slides
+from notifications import load_notification_topic, notify
+
+
+class NotificationTests(unittest.TestCase):
+    def test_creates_topic_once_and_reuses_it(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            chdir(directory),
+            patch("notifications.secrets.token_hex", return_value="ab123f") as token_hex,
+        ):
+            topic = load_notification_topic()
+            self.assertEqual(topic, "fconroy_slide_scanner_notifications_ab123f")
+            path = Path(directory) / "ntfy-topic"
+            self.assertEqual(path.read_text().strip(), topic)
+            self.assertEqual(load_notification_topic(), topic)
+            token_hex.assert_called_once_with(3)
+
+    def test_posts_to_ntfy(self):
+        with patch("notifications.HTTPSConnection") as https:
+            response = https.return_value.getresponse.return_value.__enter__.return_value
+            response.status = 200
+            notify("example_topic", "Scan finished")
+            https.assert_called_once_with("ntfy.sh", timeout=5)
+            https.return_value.request.assert_called_once_with(
+                "POST", "/example_topic", body=b"Scan finished",
+                headers={"Content-Type": "text/plain; charset=utf-8"},
+            )
+
+    def test_cli_notifies_on_completion_and_failed_advance_when_enabled(self):
+        for args, error, expected in [
+            ([], None, 0),
+            (["--notifications"], None, 0),
+            (["--notifications"], RuntimeError("Advance failed (HTTP 503)"), 1),
+        ]:
+            with (
+                self.subTest(args=args, error=error),
+                patch("sys.argv", ["main.py", *args]),
+                patch("main.scan_slides", side_effect=error),
+                patch("main.load_notification_topic", return_value="example_topic") as load,
+                patch("main.notify") as send,
+            ):
+                self.assertEqual(main(), expected)
+                if not args:
+                    load.assert_not_called()
+                    send.assert_not_called()
+                else:
+                    load.assert_called_once_with()
+                    send.assert_called_once()
+                    topic, message = send.call_args.args
+                    self.assertEqual(topic, "example_topic")
+                    self.assertIn("error" if error else "successfully", message)
 
 
 def frame(left: int, right: int) -> bytes:

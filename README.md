@@ -36,3 +36,16 @@ mode uses standard YUYV decoding. To save a test image without moving the magazi
 For a different camera, use `--device /dev/videoN` and select one of its native
 modes with `--resolution WIDTHxHEIGHT`. If installed,
 `v4l2-ctl --device /dev/videoN --list-formats-ext` lists those modes.
+
+## Notifications
+
+Run `uv run main.py --notifications` to receive completion and failure
+notifications through ntfy.sh. Subscribe to the URL printed at startup.
+The first enabled run creates a `fconroy_slide_scanner_notifications_xxxxxx`
+topic with six random hexadecimal digits and saves it to `ntfy-topic` in the
+current working directory. Later runs with `--notifications` from the same
+directory reuse that file.
+
+Public ntfy.sh topics are not private. Notifications contain only the run
+status, not images, paths, or error details. A delivery error is logged
+without changing the scan's exit code.
