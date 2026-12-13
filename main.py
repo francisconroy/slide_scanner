@@ -3,22 +3,20 @@ import math
 import subprocess
 import sys
 import time
-from contextlib import closing
-from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from io import BytesIO
 from itertools import count
 from pathlib import Path
 from tempfile import mkdtemp
-from urllib.parse import urlsplit
 
 from imageio_ffmpeg import get_ffmpeg_exe
-from PIL import Image, ImageChops, ImageStat
+from PIL import Image
 
+from advance import DEFAULT_ADVANCE_URL, advance_slide
+from image_comparison import comparison_thumbnail, frame_difference
 from notifications import load_notification_topic, notify
 
 
 DEFAULT_DEVICE = Path("/dev/v4l/by-id/usb-Winmax_Corp._USB_Microscope-video-index0")
-DEFAULT_ADVANCE_URL = "http://slidescanner.lan:8080/advance"
 DEFAULT_RESOLUTION = (1184, 1600)
 
 
@@ -73,15 +71,6 @@ def capture_image(device: Path, resolution: tuple[int, int]) -> bytes:
     return png
 
 
-def comparison_thumbnail(png: bytes) -> Image.Image:
-    with Image.open(BytesIO(png), formats=["PNG"]) as image:
-        return image.convert("RGB").resize((128, 128), Image.Resampling.LANCZOS)
-
-
-def frame_difference(previous: Image.Image, current: Image.Image) -> float:
-    return sum(ImageStat.Stat(ImageChops.difference(previous, current)).mean) / 3
-
-
 def parse_resolution(value: str) -> tuple[int, int]:
     try:
         width, height = map(int, value.lower().split("x"))
@@ -90,28 +79,6 @@ def parse_resolution(value: str) -> tuple[int, int]:
     except ValueError:
         pass
     raise argparse.ArgumentTypeError("expected WIDTHxHEIGHT with positive dimensions")
-
-
-def advance_slide(url: str) -> None:
-    try:
-        endpoint = urlsplit(url)
-        if endpoint.scheme not in ("http", "https") or not endpoint.hostname:
-            raise ValueError("advance URL must be an absolute HTTP or HTTPS URL")
-
-        connection = HTTPSConnection if endpoint.scheme == "https" else HTTPConnection
-        target = endpoint.path or "/"
-        if endpoint.query:
-            target += f"?{endpoint.query}"
-        with closing(connection(endpoint.hostname, endpoint.port, timeout=30)) as client:
-            client.request("GET", target)
-            with client.getresponse() as response:
-                status = response.status
-    except (OSError, HTTPException, ValueError) as exc:
-        raise RuntimeError(
-            f"Advance failed ({exc}). Check the slide position before restarting."
-        ) from exc
-    if status != 200:
-        raise RuntimeError(f"Advance failed (HTTP {status}). Check the slide position before restarting.")
 
 
 def scan_slides(

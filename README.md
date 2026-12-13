@@ -60,11 +60,13 @@ white frames. Use `--inspect` to list controls without capturing.
 
 ## Planned Windows integration in `main.py`
 
-The current `main.py` still captures through FFmpeg/V4L2 on Linux. The Windows
-path will use the same `image_scan_tool.py` module as the smoke test for image
-capture. `main.py` will handle batch identifiers, tray movement, settling,
-end-of-batch detection, and notifications; the scanner module will only
-operate ImageScanTool and return verified image files.
+The current `main.py` still captures through FFmpeg/V4L2 on Linux. It shares
+`advance.py` with the smoke test, and delegates duplicate detection and
+notification delivery to `image_comparison.py` and `notifications.py`.
+The planned Windows path will use the same `image_scan_tool.py` module as the
+smoke test. `main.py` will coordinate batch directories, tray movement,
+settling, end-of-batch detection, and notifications; the scanner module will
+only operate ImageScanTool and return verified image files.
 
 1. **Start one scanner session.** Refuse to run if ImageScanTool is already
    running. Start a fresh instance, select **Slide**, and configure its save
