@@ -36,6 +36,7 @@ def scan_windows_batches(
                 except EOFError as error:
                     raise RuntimeError("Cannot confirm that the next batch is loaded.") from error
                 check_destination(output)
+            output.parent.mkdir(parents=True, exist_ok=True)
             scanner.configure(output)
             print(f"Saving slides to {output}", flush=True)
 
@@ -57,7 +58,7 @@ def scan_windows_batches(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Scan slide batches with ImageScanTool on Windows.")
     parser.add_argument("batch_identifiers", nargs="+", metavar="BATCH",
-                        help="batch directories under the current working directory")
+                        help="batch directories under scans in the current working directory")
     parser.add_argument("--exe", type=Path, default=DEFAULT_EXE, help="ImageScanTool executable")
     parser.add_argument("--blank-brightness", type=int, default=235,
                         help="minimum RGB channel value for a near-white pixel (default: %(default)s)")
@@ -79,7 +80,7 @@ def main() -> int:
     if not math.isfinite(args.settle_seconds) or args.settle_seconds < 0:
         parser.error("--settle-seconds must be a finite, nonnegative number")
     try:
-        directories = [batch_directory(batch) for batch in args.batch_identifiers]
+        directories = [batch_directory(batch, parent=Path("scans")) for batch in args.batch_identifiers]
     except ValueError as error:
         parser.error(str(error))
     if len({path.name.casefold() for path in directories}) != len(directories):

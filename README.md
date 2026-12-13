@@ -12,8 +12,9 @@ uv run .\main.py batch-001
 ```
 
 The script starts its own ImageScanTool instance, selects **Slide**, and saves
-to `.\batch-001` under the current working directory. Batch directories must
-be new or empty. It advances once before the first capture and waits five
+to `.\scans\batch-001` under the current working directory. The `scans`
+directory is created if needed, and batch directories must be new or empty.
+It advances once before the first capture and waits five
 seconds after each successful advance, then presses **Snapshot** and **Save**.
 It checks the saved image, not Live View. A blank marker ends the batch
 without another advance, and the marker image is kept in the batch directory.

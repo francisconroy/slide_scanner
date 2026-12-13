@@ -9,16 +9,17 @@ from PIL import Image
 IMAGE_SUFFIXES = {".bmp", ".jpeg", ".jpg", ".png", ".tif", ".tiff"}
 
 
-def batch_directory(batch_identifier: str | None) -> Path:
+def batch_directory(batch_identifier: str | None, *, parent: Path = Path(".")) -> Path:
+    directory = Path.cwd() / parent
     if batch_identifier is None:
-        return Path.cwd()
+        return directory
     if (
         not batch_identifier or batch_identifier in {".", ".."}
         or Path(batch_identifier).name != batch_identifier
         or os.path.isreserved(batch_identifier)
     ):
         raise ValueError("batch_identifier must be a single valid Windows folder name")
-    return Path.cwd() / batch_identifier
+    return directory / batch_identifier
 
 
 def windows_process_running(*executable_names: str) -> bool:

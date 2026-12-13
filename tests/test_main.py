@@ -110,12 +110,26 @@ class BlankMarkerTests(unittest.TestCase):
 
 
 class ScanWindowsBatchesTests(unittest.TestCase):
+    def test_cli_places_batches_under_scans_in_the_working_directory(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            chdir(directory),
+            patch("sys.argv", ["main.py", "one", "two"]),
+            patch("main.sys.platform", "win32"),
+            patch("main.scan_windows_batches") as scan,
+        ):
+            self.assertEqual(main(), 0)
+            self.assertEqual(scan.call_args.args[0], [
+                Path.cwd() / "scans" / "one",
+                Path.cwd() / "scans" / "two",
+            ])
+
     def test_reuses_session_advances_before_each_capture_and_keeps_markers(self):
         steps = Mock()
         colors = iter([(250, 250, 200), (255, 255, 255)] * 2)
 
         with tempfile.TemporaryDirectory() as directory:
-            batches = [Path(directory) / name for name in ("one", "two")]
+            batches = [Path(directory) / "scans" / name for name in ("one", "two")]
             exe = Path("ImageScanTool.exe")
             url = "http://example.test/advance"
             output = batches[0]
