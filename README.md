@@ -39,21 +39,24 @@ modes with `--resolution WIDTHxHEIGHT`. If installed,
 
 ## Test ImageScanTool on Windows
 
-Load a slide and leave at most one Image Scan Tool window open. If it's already
-open, make sure the Live View shows the slide and the **Final images to save**
-queue is empty: the app's Save button can save queued snapshots too.
+Close ImageScanTool before running the test. The test refuses to start if
+ImageScanTool is already running, then launches and closes its own instance.
 
 ```powershell
-uv run .\scanner_tool_automation_test.py
+uv run .\scanner_tool_automation_test.py                    # capture the loaded slide
+uv run .\scanner_tool_automation_test.py batch-001 --advance-first
 ```
 
-The test reuses the open window (or launches ImageScanTool), selects **Slide**,
-sets the save location to the current directory, waits five seconds, takes one
-snapshot, and presses **Save**. It reports success only when it can read a new
-or updated image in the destination. Pass a batch identifier (for example,
-`batch-001`) to save in a subfolder of the current directory instead, or pass
-`--inspect` to list the controls without capturing. The test leaves the app
-open and does not advance the tray.
+Use `--advance-first` if a blank is loaded and one tray advance will load the
+first slide of the batch. The test sends exactly one advance request before
+waiting five seconds and taking the snapshot. If the request fails, it stops
+without retrying; check the tray position before restarting. Without the flag
+the tray doesn't move.
+
+The test selects **Slide** and saves to the current directory, or to a
+subfolder named by the batch identifier. It verifies a readable image was
+written by the fresh app instance; it does not inspect Live View or reject
+white frames. Use `--inspect` to list controls without capturing.
 
 ## Notifications
 
