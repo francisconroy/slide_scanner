@@ -1,3 +1,4 @@
+import logging
 from contextlib import closing
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from urllib.parse import urlsplit
@@ -25,3 +26,9 @@ def advance_slide(url: str) -> None:
         ) from exc
     if status != 200:
         raise RuntimeError(f"Advance failed (HTTP {status}). Check the slide position before restarting.")
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    logging.info("Advancing slide")
+    advance_slide(DEFAULT_ADVANCE_URL)
