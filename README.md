@@ -39,8 +39,8 @@ Close ImageScanTool before running the test. The test refuses to start if
 ImageScanTool is already running, then launches and closes its own instance.
 
 ```powershell
-uv run .\scanner_tool_automation_test.py                    # capture the loaded slide
-uv run .\scanner_tool_automation_test.py batch-001 --advance-first
+uv run python -m tests.scanner_tool_automation_test                    # capture the loaded slide
+uv run python -m tests.scanner_tool_automation_test batch-001 --advance-first
 ```
 
 Use `--advance-first` if a blank is loaded and one tray advance will load the
@@ -53,6 +53,9 @@ The test selects **Slide** and saves to the current directory, or to a
 subfolder named by the batch identifier. It verifies a readable image was
 written by the fresh app instance; it does not inspect Live View or reject
 white frames. Use `--inspect` to list controls without capturing.
+
+Run the automated tests from the repository root with
+`uv run python -m unittest discover`. They do not operate the hardware.
 
 ## Calibrate the blank marker
 
