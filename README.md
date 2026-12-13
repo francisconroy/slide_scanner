@@ -16,7 +16,8 @@ to `.\batch-001` under the current working directory. Batch directories must
 be new or empty. It advances once before the first capture and waits five
 seconds after each successful advance, then presses **Snapshot** and **Save**.
 It checks the saved image, not Live View. A blank marker ends the batch
-without another advance, and the marker image is removed.
+without another advance, and the marker image is kept in the batch directory.
+The script prints the marker's filename so you can review or delete it later.
 
 By default, the marker must have at least 95% of pixels in the central crop
 (the middle 80% of each dimension) at or above 235 in **all three** RGB
@@ -85,7 +86,8 @@ Run the automated tests from the repository root with
    If calibration fails, review the samples or try a different blank.
 5. **Verify on a short, supervised batch.** Put a bright slide before a blank
    and run `main.py` with the printed flags and a new batch name. Confirm that
-   the slide is kept, the blank is discarded, and the tray stops on it.
+   both images are kept, the blank is reported as the marker, and the tray
+   stops on it.
    Recalibrate if you change blanks or scanner settings.
 
 ## Notifications

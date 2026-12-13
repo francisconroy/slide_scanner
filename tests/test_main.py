@@ -110,7 +110,7 @@ class BlankMarkerTests(unittest.TestCase):
 
 
 class ScanWindowsBatchesTests(unittest.TestCase):
-    def test_reuses_session_advances_before_each_capture_and_removes_markers(self):
+    def test_reuses_session_advances_before_each_capture_and_keeps_markers(self):
         steps = Mock()
         colors = iter([(250, 250, 200), (255, 255, 255)] * 2)
 
@@ -151,7 +151,7 @@ class ScanWindowsBatchesTests(unittest.TestCase):
                 call.configure(batches[1]), *cycle, *cycle,
             ])
             for batch in batches:
-                self.assertEqual([path.name for path in batch.iterdir()], ["slide.jpg"])
+                self.assertEqual({path.name for path in batch.iterdir()}, {"slide.jpg", "blank.jpg"})
 
     def test_failed_first_advance_never_captures_or_retries(self):
         with (

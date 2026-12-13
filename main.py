@@ -45,8 +45,11 @@ def scan_windows_batches(
                 path, (width, height) = scanner.capture()
                 coverage = 100 * near_white_fraction(path, blank_brightness)
                 if coverage >= blank_coverage:
-                    path.unlink()
-                    print(f"Blank marker detected ({coverage:.1f}% near white); batch complete.", flush=True)
+                    print(
+                        f"Blank marker detected ({coverage:.1f}% near white); "
+                        f"kept {path.name}. Batch complete.",
+                        flush=True,
+                    )
                     break
                 print(f"Saved {path.name} ({width}x{height}, {coverage:.1f}% near white)", flush=True)
 
