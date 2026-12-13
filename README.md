@@ -58,6 +58,39 @@ subfolder named by the batch identifier. It verifies a readable image was
 written by the fresh app instance; it does not inspect Live View or reject
 white frames. Use `--inspect` to list controls without capturing.
 
+## Planned Windows integration in `main.py`
+
+The current `main.py` still captures through FFmpeg/V4L2 on Linux. The Windows
+path will use the same `image_scan_tool.py` module as the smoke test for image
+capture. `main.py` will handle batch identifiers, tray movement, settling,
+end-of-batch detection, and notifications; the scanner module will only
+operate ImageScanTool and return verified image files.
+
+1. **Start one scanner session.** Refuse to run if ImageScanTool is already
+   running. Start a fresh instance, select **Slide**, and configure its save
+   location to the current working directory plus the supplied
+   `batch_identifier`.
+2. **Load the first slide.** Send one advance request before taking any
+   snapshot. The gate may hold a blank from the previous batch at startup, so
+   do not capture it or classify it as the end marker. Wait five seconds
+   after the successful advance.
+3. **Capture and check each slide.** Press **Snapshot**, then **Save**; the
+   snapshot alone does not write a file. Wait for one readable saved image
+   and check that file for a near-white marker. Calibrate the check against
+   real blanks and bright normal slides before relying on it. A confirmed
+   marker should end the batch without another advance and should not be
+   kept among the batch images. For a normal slide, keep the image, advance
+   once, and wait five seconds before capturing again. Abort on capture or
+   advance failure; do not automatically retry a move.
+4. **Reuse the session.** Keep ImageScanTool open for the whole batch. For
+   multiple batches in one run, switch to the next batch's save directory
+   and repeat the initial advance once the next magazine is ready. Close
+   only the automation-owned instance when the run finishes or fails.
+
+The first version will check the saved files rather than depend on reading
+the GUI's Live View. A readable file confirms that Save produced an image,
+not that the camera was streaming correctly before the first advance.
+
 ## Notifications
 
 Run `uv run main.py --notifications` to receive completion and failure
