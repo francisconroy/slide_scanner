@@ -87,7 +87,7 @@ def open_image_scan_tool(executable: Path = DEFAULT_EXE) -> Iterator[ImageScanTo
             app = Application(backend="win32")
             app.start(f'"{exe}"', work_dir=str(exe.parent))
             dialog = app.window(**MAIN_WINDOW)
-            window = dialog.wait("ready", timeout=30).wrapper_object()
+            window = dialog.wait("ready", timeout=30)
         except (AppStartError, AutomationTimeout, ElementAmbiguousError, ElementNotFoundError,
                 OSError, RuntimeError, subprocess.SubprocessError, win32api.error) as error:
             raise RuntimeError(f"Could not open ImageScanTool: {error}") from error
