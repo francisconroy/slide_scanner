@@ -1,11 +1,10 @@
 [project]
 name = "slide-scanner"
 version = "0.1.0"
-description = "Capture and advance slides until the previous slide appears again"
+description = "Scan slide batches with ImageScanTool on Windows"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "imageio-ffmpeg>=0.6",
     "pillow>=12",
     "pywinauto>=0.6.9",
 ]

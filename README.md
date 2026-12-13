@@ -1,41 +1,37 @@
 # slide_scanner
 
-## Scan a tray
+## Scan a tray on Windows
 
-Connect the USB microscope, start the slide advance server, and load the first
-slide. On the Linux machine with the microscope, run:
+Connect the scanner, start the slide advance server, and load the magazine
+with a blank at the end. Position it so one advance will load the first
+slide; a blank can be in the gate at startup. Close any running copy of
+ImageScanTool, then run in an interactive Windows desktop session:
 
-```bash
-uv run main.py
+```powershell
+uv run .\main.py batch-001
 ```
 
-The script saves color PNGs in a new `scans/run-*/` directory on each run. After
-saving each slide, it sends one GET request to
-`http://slidescanner.lan:8080/advance`, then waits five seconds before capturing
-again. If the new frame matches the **previously saved slide**, the run stops
-without saving a duplicate or advancing again. If an
-advance fails, the script stops without retrying: check the slide position before
-restarting, since the motor may have moved even if the response was lost.
+The script starts its own ImageScanTool instance, selects **Slide**, and saves
+to `.\batch-001` under the current working directory. Batch directories must
+be new or empty. It advances once before the first capture and waits five
+seconds after each successful advance, then presses **Snapshot** and **Save**.
+It checks the saved image, not Live View. A blank marker ends the batch
+without another advance, and the marker image is removed.
 
-The script prints the average RGB difference between thumbnails on a 0-255
-scale. A difference of 4 or less counts as a repeat by default. Lower
-`--duplicate-threshold` if similar slides stop the run early, or raise it if
-the same slide isn't detected. Increase `--settle-seconds` if the next capture
-happens before the slide settles.
+By default, the marker must have at least 95% of pixels in the central crop
+(the middle 80% of each dimension) at or above 235 in **all three** RGB
+channels. Calibrate `--blank-brightness` and `--blank-coverage` against your
+blanks and bright normal slides before scanning unattended (see
+[Calibrate the blank marker](#calibrate-the-blank-marker)). If an advance
+fails, the script stops without retrying. Check the tray position before
+restarting because the motor may have moved despite a lost response.
 
-Capture uses FFmpeg with Video4Linux2, requesting **1184x1600**, the highest
-mode the Maginon FS-500 (`0c45:6353`) exposes over standard USB video. Its
-[datasheet](https://downloads.maginon.de/download/scanner-fs-500/) specifies a
-5 MP sensor, but the connected unit advertises only 592x392 and 1184x1600 for
-video and 1184x1600 for still capture. In the larger mode the FS-500 labels
-its data YUYV, but the bytes are a BGGR sensor mosaic. The script decodes
-that mosaic to a **2368x1600** color PNG without resizing it. The 592x392
-mode uses standard YUYV decoding. To save a test image without moving the magazine, run
-`uv run main.py --capture-only test.png`.
-
-For a different camera, use `--device /dev/videoN` and select one of its native
-modes with `--resolution WIDTHxHEIGHT`. If installed,
-`v4l2-ctl --device /dev/videoN --list-formats-ext` lists those modes.
+Pass multiple identifiers (for example, `uv run .\main.py batch-001 batch-002`)
+to keep the same ImageScanTool instance open across batches. The script prompts
+you to load each subsequent magazine before advancing. It closes only the
+instance it launched when the run finishes or fails. Use `--exe` for a
+non-default ImageScanTool installation and `--advance-url` for a different
+advance server.
 
 ## Test ImageScanTool on Windows
 
@@ -58,44 +54,57 @@ subfolder named by the batch identifier. It verifies a readable image was
 written by the fresh app instance; it does not inspect Live View or reject
 white frames. Use `--inspect` to list controls without capturing.
 
-## Planned Windows integration in `main.py`
+## Calibrate the blank marker
 
-The current `main.py` still captures through FFmpeg/V4L2 on Linux. It shares
-`advance.py` with the smoke test, and delegates duplicate detection and
-notification delivery to `image_comparison.py` and `notifications.py`.
-The planned Windows path will use the same `image_scan_tool.py` module as the
-smoke test. `main.py` will coordinate batch directories, tray movement,
-settling, end-of-batch detection, and notifications; the scanner module will
-only operate ImageScanTool and return verified image files.
+1. **Capture labeled samples.** With ImageScanTool closed, load each sample
+   into the gate before running the smoke test. Capture several of the blanks
+   you intend to use and several of your brightest normal slides, especially
+   ones with large white areas. Use the same scanner settings as a real batch.
+   Repeat the appropriate command for each sample; without `--advance-first`,
+   the smoke test doesn't move the tray or discard blank images.
 
-1. **Start one scanner session.** Refuse to run if ImageScanTool is already
-   running. Start a fresh instance, select **Slide**, and configure its save
-   location to the current working directory plus the supplied
-   `batch_identifier`.
-2. **Load the first slide.** Send one advance request before taking any
-   snapshot. The gate may hold a blank from the previous batch at startup, so
-   do not capture it or classify it as the end marker. Wait five seconds
-   after the successful advance.
-3. **Capture and check each slide.** Press **Snapshot**, then **Save**; the
-   snapshot alone does not write a file. Wait for one readable saved image
-   and check that file for a near-white marker. Calibrate the check against
-   real blanks and bright normal slides before relying on it. A confirmed
-   marker should end the batch without another advance and should not be
-   kept among the batch images. For a normal slide, keep the image, advance
-   once, and wait five seconds before capturing again. Abort on capture or
-   advance failure; do not automatically retry a move.
-4. **Reuse the session.** Keep ImageScanTool open for the whole batch. For
-   multiple batches in one run, switch to the next batch's save directory
-   and repeat the initial advance once the next magazine is ready. Close
-   only the automation-owned instance when the run finishes or fails.
+   ```powershell
+   uv run .\scanner_tool_automation_test.py calibration-blanks
+   uv run .\scanner_tool_automation_test.py calibration-slides
+   ```
 
-The first version will check the saved files rather than depend on reading
-the GUI's Live View. A readable file confirms that Save produced an image,
-not that the camera was streaming correctly before the first advance.
+2. **Measure near-white coverage.** From the repository directory, run the
+   following in PowerShell. It uses the same scoring function as `main.py`
+   and only reads the sample files.
+
+   ```powershell
+   @'
+   from pathlib import Path
+   from image_comparison import near_white_fraction
+
+   for brightness in (225, 235, 245):
+       print(f"Brightness {brightness}")
+       for folder in ("calibration-blanks", "calibration-slides"):
+           for path in sorted(Path(folder).glob("*.jpg")):
+               print(f"  {path}: {100 * near_white_fraction(path, brightness):.2f}%")
+   '@ | uv run python -
+   ```
+
+3. **Choose thresholds with a margin.** Pick the brightness value that gives
+   the clearest separation between the lowest-scoring blank and the
+   highest-scoring normal slide. Set `--blank-coverage` between those scores.
+   For example, if at brightness 235 every blank scores at least 98% and
+   no normal slide exceeds 91%, use 95%. A score **at or above** the coverage
+   threshold counts as a blank. If the scores overlap, try other brightness
+   values or a different blank; don't scan unattended without a clear gap.
+
+4. **Verify on a short, supervised batch.** Include a bright normal slide and
+   end with a blank. Use a new batch name and confirm the bright slide is kept,
+   the blank is discarded, and the tray doesn't advance past it. Recalibrate
+   if you change the blanks or scanner settings.
+
+   ```powershell
+   uv run .\main.py calibration-check --blank-brightness 235 --blank-coverage 95
+   ```
 
 ## Notifications
 
-Run `uv run main.py --notifications` to receive completion and failure
+Run `uv run .\main.py batch-001 --notifications` to receive completion and failure
 notifications through ntfy.sh. Subscribe to the URL printed at startup.
 The first enabled run creates a `fconroy_slide_scanner_notifications_xxxxxx`
 topic with six random hexadecimal digits and saves it to `ntfy-topic` in the
