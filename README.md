@@ -37,6 +37,24 @@ For a different camera, use `--device /dev/videoN` and select one of its native
 modes with `--resolution WIDTHxHEIGHT`. If installed,
 `v4l2-ctl --device /dev/videoN --list-formats-ext` lists those modes.
 
+## Test ImageScanTool on Windows
+
+Load a slide and leave at most one Image Scan Tool window open. If it's already
+open, make sure the Live View shows the slide and the **Final images to save**
+queue is empty: the app's Save button can save queued snapshots too.
+
+```powershell
+uv run .\scanner_tool_automation_test.py
+```
+
+The test reuses the open window (or launches ImageScanTool), selects **Slide**,
+sets the save location to the current directory, waits five seconds, takes one
+snapshot, and presses **Save**. It reports success only when it can read a new
+or updated image in the destination. Pass a batch identifier (for example,
+`batch-001`) to save in a subfolder of the current directory instead, or pass
+`--inspect` to list the controls without capturing. The test leaves the app
+open and does not advance the tray.
+
 ## Notifications
 
 Run `uv run main.py --notifications` to receive completion and failure
