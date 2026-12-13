@@ -59,51 +59,34 @@ Run the automated tests from the repository root with
 
 ## Calibrate the blank marker
 
-1. **Capture labeled samples.** With ImageScanTool closed, load each sample
-   into the gate before running the smoke test. Capture several of the blanks
-   you intend to use and several of your brightest normal slides, especially
-   ones with large white areas. Use the same scanner settings as a real batch.
-   Repeat the appropriate command for each sample; without `--advance-first`,
-   the smoke test doesn't move the tray or discard blank images.
+1. **Prepare the magazine.** With ImageScanTool closed, load three bright
+   normal slides (including slides with large white areas), then three of
+   your actual blanks, in feed order. Position the tray so the first advance
+   loads the first normal slide. Use the same scanner settings as a real batch.
+2. **Run the calibration tool** with a new sample directory name. Use
+   `--slides` and `--blanks` for larger sample sets (at least three of each).
 
    ```powershell
-   uv run .\scanner_tool_automation_test.py calibration-blanks
-   uv run .\scanner_tool_automation_test.py calibration-slides
+   uv run .\calibrate_blank_marker.py calibration-001
    ```
 
-2. **Measure near-white coverage.** From the repository directory, run the
-   following in PowerShell. It uses the same scoring function as `main.py`
-   and only reads the sample files.
-
-   ```powershell
-   @'
-   from pathlib import Path
-   from image_comparison import near_white_fraction
-
-   for brightness in (225, 235, 245):
-       print(f"Brightness {brightness}")
-       for folder in ("calibration-blanks", "calibration-slides"):
-           for path in sorted(Path(folder).glob("*.jpg")):
-               print(f"  {path}: {100 * near_white_fraction(path, brightness):.2f}%")
-   '@ | uv run python -
-   ```
-
-3. **Choose thresholds with a margin.** Pick the brightness value that gives
-   the clearest separation between the lowest-scoring blank and the
-   highest-scoring normal slide. Set `--blank-coverage` between those scores.
-   For example, if at brightness 235 every blank scores at least 98% and
-   no normal slide exceeds 91%, use 95%. A score **at or above** the coverage
-   threshold counts as a blank. If the scores overlap, try other brightness
-   values or a different blank; don't scan unattended without a clear gap.
-
-4. **Verify on a short, supervised batch.** Include a bright normal slide and
-   end with a blank. Use a new batch name and confirm the bright slide is kept,
-   the blank is discarded, and the tray doesn't advance past it. Recalibrate
-   if you change the blanks or scanner settings.
-
-   ```powershell
-   uv run .\main.py calibration-check --blank-brightness 235 --blank-coverage 95
-   ```
+3. **Confirm the load order and type `START`.** The tool advances once per
+   sample, waits five seconds by default, and saves each image under
+   `calibration-001\slides` or `calibration-001\blanks`. It stops after the
+   requested number of samples without advancing past the last blank. If an
+   advance fails, it stops without retrying; check the tray position before
+   restarting with a new sample directory.
+4. **Review the recommendation.** The tool uses the same crop and pixel
+   criteria as `main.py`. It picks the brightness with the largest coverage
+   gap and sets the coverage threshold halfway between the two groups. It
+   won't recommend settings unless the training gap is at least five
+   percentage points and the last sample of each group (held out of training)
+   is classified correctly. Check that the saved images match their labels.
+   If calibration fails, review the samples or try a different blank.
+5. **Verify on a short, supervised batch.** Put a bright slide before a blank
+   and run `main.py` with the printed flags and a new batch name. Confirm that
+   the slide is kept, the blank is discarded, and the tray stops on it.
+   Recalibrate if you change blanks or scanner settings.
 
 ## Notifications
 
